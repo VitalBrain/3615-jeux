@@ -405,6 +405,19 @@
   .contact-link-row .choice-btn{ flex: 1 1 140px; }
   .app-share-btn{ border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
   .app-share-btn:hover{ background: var(--cyan); color: var(--void); }
+
+  /* QR code plein écran : le plus grand possible, sur fond blanc
+     avec marge, pour rester lisible à travers un partage d'écran */
+  .qr-overlay{
+    position: fixed; inset: 0; z-index: 1000; background: var(--void);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .qr-overlay.hidden{ display: none; }
+  .qr-box{ display: flex; flex-direction: column; align-items: center; gap: 2vmin; width: 100%; }
+  .qr-title{ margin: 0; color: var(--yellow); font-size: clamp(1.2rem, 5vmin, 3rem); letter-spacing: 2px; text-align: center; }
+  .qr-svg{ display: block; width: min(92vw, 68vh); height: auto; background: #fff; border-radius: 6px; }
+  .qr-url{ color: var(--cyan); font-size: clamp(1.1rem, 5vmin, 3rem); font-weight: 700; letter-spacing: 1px; }
+  .qr-box .choice-btn{ min-width: 160px; }
   #app-share-feedback{ margin: 8px 0 0; word-break: break-all; }
   .contact-link-row .install-btn{ border-color: var(--green); color: var(--green); font-weight: 700; }
   .contact-link-row .install-btn:hover{ background: var(--green); color: var(--void); }
@@ -909,9 +922,20 @@
 
       <div class="contact-link-row">
         <button class="choice-btn app-share-btn" id="app-share-btn">📤 PARTAGER L'APPLI</button>
+        <button class="choice-btn app-share-btn" id="app-qr-btn">▦ QR CODE</button>
         <button class="choice-btn" data-open="contact">✉ NOUS CONTACTER</button>
       </div>
       <div class="share-feedback" id="app-share-feedback"></div>
+
+      <!-- QR code plein écran (partage d'écran, vidéoprojecteur) -->
+      <div class="qr-overlay hidden" id="qr-overlay" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+        <div class="qr-box">
+          <h2 class="qr-title" id="qr-title">Scannez pour jouer</h2>
+          <svg class="qr-svg" viewBox="-4 -4 33 33" shape-rendering="crispEdges" role="img" aria-label="QR code 3615-jeux.com"><rect x="-4" y="-4" width="33" height="33" fill="#fff"/><path fill="#000" d="M0 0h7v1h-7zM8 0h1v1h-1zM11 0h2v1h-2zM14 0h1v1h-1zM16 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM11 1h1v1h-1zM13 1h2v1h-2zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h4v1h-4zM13 2h4v1h-4zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM10 3h1v1h-1zM13 3h4v1h-4zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM12 4h3v1h-3zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM14 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM6 8h2v1h-2zM9 8h1v1h-1zM11 8h2v1h-2zM15 8h1v1h-1zM19 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM3 9h2v1h-2zM7 9h2v1h-2zM10 9h1v1h-1zM12 9h2v1h-2zM15 9h4v1h-4zM21 9h1v1h-1zM23 9h2v1h-2zM0 10h4v1h-4zM5 10h4v1h-4zM11 10h2v1h-2zM15 10h1v1h-1zM18 10h1v1h-1zM21 10h2v1h-2zM24 10h1v1h-1zM3 11h3v1h-3zM7 11h6v1h-6zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM21 11h1v1h-1zM0 12h2v1h-2zM5 12h3v1h-3zM10 12h1v1h-1zM15 12h4v1h-4zM24 12h1v1h-1zM4 13h2v1h-2zM9 13h2v1h-2zM13 13h1v1h-1zM15 13h4v1h-4zM23 13h2v1h-2zM0 14h4v1h-4zM5 14h3v1h-3zM10 14h2v1h-2zM13 14h1v1h-1zM15 14h4v1h-4zM21 14h2v1h-2zM24 14h1v1h-1zM2 15h1v1h-1zM4 15h2v1h-2zM7 15h2v1h-2zM10 15h1v1h-1zM14 15h2v1h-2zM17 15h1v1h-1zM19 15h3v1h-3zM0 16h2v1h-2zM3 16h1v1h-1zM5 16h3v1h-3zM9 16h6v1h-6zM16 16h5v1h-5zM23 16h1v1h-1zM8 17h3v1h-3zM12 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM24 17h1v1h-1zM0 18h7v1h-7zM8 18h1v1h-1zM12 18h3v1h-3zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM10 19h3v1h-3zM15 19h2v1h-2zM20 19h1v1h-1zM23 19h1v1h-1zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM10 20h1v1h-1zM13 20h8v1h-8zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM9 21h2v1h-2zM13 21h1v1h-1zM15 21h1v1h-1zM20 21h1v1h-1zM22 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM8 22h1v1h-1zM10 22h2v1h-2zM19 22h3v1h-3zM23 22h2v1h-2zM0 23h1v1h-1zM6 23h1v1h-1zM10 23h1v1h-1zM13 23h1v1h-1zM16 23h2v1h-2zM19 23h2v1h-2zM0 24h7v1h-7zM8 24h1v1h-1zM11 24h3v1h-3zM15 24h2v1h-2zM18 24h1v1h-1zM21 24h1v1h-1zM24 24h1v1h-1z"/></svg>
+          <div class="qr-url">3615-jeux.com</div>
+          <button id="qr-close-btn" class="choice-btn">✕ FERMER</button>
+        </div>
+      </div>
 
       <!-- Fenêtre d'aide à l'installation (iPhone / navigateurs sans bouton natif) -->
       <div class="modal-overlay hidden" id="install-modal" role="dialog" aria-modal="true" aria-labelledby="install-title">
@@ -1762,6 +1786,8 @@
       "🚦 3619 REFLEX — {score} pts ({s}s response time)\n⏱ {time} · 🎯 {acc} accuracy · ❌ {err} mistake(s)\nCan you beat that?",
     // --- profil / banque de mots
     "{n} partie(s)": "{n} game(s)",
+    "Scannez pour jouer": "Scan to play",
+    "✕ FERMER": "✕ CLOSE",
     "{n} manches": "{n} rounds", "{n} mots": "{n} words", "grille {n}": "grid {n}",
     "{n} lettres": "{n} letters", "{n} formes": "{n} shapes", "{n} s": "{n} s",
     "écoute seule": "audio only", "ordre libre": "any order", "sans son": "no sound",
@@ -4878,6 +4904,26 @@
     }
   };
   reminder.init();
+
+  // ---- QR code plein écran ----
+  const qrOverlay = $("qr-overlay");
+  function openQr(){
+    qrOverlay.classList.remove("hidden");
+    if(qrOverlay.requestFullscreen && !document.fullscreenElement){
+      qrOverlay.requestFullscreen().catch(() => {});
+    }
+  }
+  function closeQr(){
+    qrOverlay.classList.add("hidden");
+    if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+  $("app-qr-btn").addEventListener("click", openQr);
+  $("qr-close-btn").addEventListener("click", closeQr);
+  qrOverlay.addEventListener("click", (e) => { if(e.target === qrOverlay) closeQr(); });
+  document.addEventListener("keydown", (e) => { if(e.key === "Escape" && !qrOverlay.classList.contains("hidden")) closeQr(); });
+  document.addEventListener("fullscreenchange", () => {
+    if(!document.fullscreenElement && !qrOverlay.classList.contains("hidden")) qrOverlay.classList.add("hidden");
+  });
 
   // ---- Bouton « Partager l'appli » ----
   $("app-share-btn").addEventListener("click", async () => {
