@@ -43,8 +43,9 @@ Si un fichier est ajouté ou renommé, augmenter `CACHE_VERSION` dans `sw.js`.
 
 Un hôte crée une session (code à 4 caractères + QR code « Grand écran »),
 choisit le jeu et les réglages ; les invités rejoignent avec un simple pseudo
-et le classement se met à jour en direct. Chaque fois que l'hôte impose de
-nouveaux réglages, une nouvelle manche commence (classement remis à zéro).
+et le classement se met à jour en direct. L'hôte peut changer de jeu en cours
+de session : il y a un classement par jeu + réglages, et ceux des jeux
+précédents restent consultables (menu « Classement »).
 
 À faire une fois dans la console Firebase (projet `matrice-d-eisenhower-aa8df`) :
 

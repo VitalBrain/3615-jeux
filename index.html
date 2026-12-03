@@ -434,6 +434,14 @@
   .session-role{ color: var(--magenta); font-size: 0.75rem; }
   .session-game{ margin-top: 8px; font-size: 0.85rem; color: var(--white); line-height: 1.4; }
   .session-game b{ color: var(--yellow); }
+  .session-select{
+    width: 100%; margin-top: 12px; background: var(--void); border: 2px solid var(--panel-line); color: var(--white);
+    font-family: var(--mono); font-size: 0.8rem; padding: 8px;
+  }
+  .session-select:focus{ border-color: var(--cyan); outline: none; }
+  .session-select.hidden{ display: none; }
+  .session-view-label{ font-size: 0.75rem; color: var(--magenta); margin-top: 8px; }
+  .session-view-label:empty{ display: none; }
   .session-hint{ font-size: 0.72rem; color: var(--white); opacity: 0.7; line-height: 1.4; margin: 10px 0; }
   .session-rank{ margin-top: 12px; }
   .session-rank-row{ display: flex; gap: 8px; padding: 5px 0; border-top: 1px dashed var(--panel-line); font-size: 0.85rem; }
@@ -960,8 +968,10 @@
             <button class="choice-btn active" id="session-play-btn">▶ JOUER</button>
             <button class="choice-btn app-share-btn" id="session-screen-btn">📺 GRAND ÉCRAN</button>
           </div>
+          <select class="session-select hidden" id="session-view-select" aria-label="Classement"></select>
+          <div class="session-view-label" id="session-view-label"></div>
           <div class="session-rank" id="session-rank"></div>
-          <p class="session-hint" id="session-host-hint">Pour choisir le jeu : ouvrez-le, réglez-le, puis touchez « Imposer ces réglages à tous ».</p>
+          <p class="session-hint" id="session-host-hint">Pour choisir ou changer de jeu : ouvrez-le, réglez-le, puis touchez « Imposer ces réglages à tous ». Les classements des jeux précédents sont conservés.</p>
           <button class="quit-btn" id="session-leave-btn">Quitter la session</button>
         </div>
         <div class="reminder-status" id="session-status"></div>
@@ -977,6 +987,7 @@
           </div>
           <div class="session-screen-board">
             <div class="session-screen-game" id="session-screen-game"></div>
+            <select class="session-select hidden" id="session-screen-select" aria-label="Classement"></select>
             <div class="session-rank big" id="session-screen-rank"></div>
             <button id="session-screen-close" class="choice-btn">✕ FERMER</button>
           </div>
@@ -1879,7 +1890,6 @@
     "Votre pseudo": "Your nickname", "Pseudo": "Nickname",
     "➕ Créer une session": "➕ Create a session", "Rejoindre": "Join",
     "▶ JOUER": "▶ PLAY", "📺 GRAND ÉCRAN": "📺 BIG SCREEN",
-    "Pour choisir le jeu : ouvrez-le, réglez-le, puis touchez « Imposer ces réglages à tous ».": "To pick the game: open it, set it up, then tap “Apply these settings to everyone”.",
     "Quitter la session": "Leave session", "Rejoignez la session": "Join the session",
     "Code :": "Code:", "HÔTE": "HOST", "INVITÉ": "GUEST",
     "En attente : l'hôte n'a pas encore choisi de jeu.": "Waiting: the host hasn't picked a game yet.",
@@ -1898,7 +1908,9 @@
     "↺ REPRENDRE LES RÉGLAGES DE LA SESSION": "↺ USE THE SESSION SETTINGS",
     "👥 Session {c} : le jeu de la session est {g}.": "👥 Session {c}: the session game is {g}.",
     "✔ Score envoyé à la session.": "✔ Score sent to the session.",
-    "Nouvelle manche : {g}": "New round: {g}",
+    "Nouveau jeu : {g}": "New game: {g}",
+    "Classement : {g}": "Ranking: {g}", "Classement": "Ranking",
+    "Pour choisir ou changer de jeu : ouvrez-le, réglez-le, puis touchez « Imposer ces réglages à tous ». Les classements des jeux précédents sont conservés.": "To pick or change the game: open it, set it up, then tap “Apply these settings to everyone”. Rankings of previous games are kept.",
     "✕ FERMER": "✕ CLOSE",
     "{n} manches": "{n} rounds", "{n} mots": "{n} words", "grille {n}": "grid {n}",
     "{n} lettres": "{n} letters", "{n} formes": "{n} shapes", "{n} s": "{n} s",
@@ -5024,13 +5036,18 @@
   // Firestore : jeux3615_sessions/{CODE} + sous-collection players/{uid}.
   // Connexion anonyme sur une instance Firebase séparée ("session"),
   // pour ne pas toucher au compte Google du profil.
-  // L'hôte impose jeu + réglages ; chaque fois qu'il les change,
-  // "round" augmente et le classement repart de zéro.
+  // L'hôte impose jeu + réglages. Un classement par couple
+  // jeu + réglages : changer de jeu ne l'efface pas, et on peut
+  // consulter à tout moment ceux des jeux précédents.
   // =========================================================
   const SESSION_KEY = "jeux3615_session_v1";
   const SESSION_COLLECTION = "jeux3615_sessions";
   const SESSION_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const sess = { auth: null, db: null, uid: null, code: null, name: "", data: null, players: {}, unsub: [] };
+  const sess = { auth: null, db: null, uid: null, code: null, name: "", data: null, players: {}, unsub: [], view: null };
+
+  // Clé d'un classement (jeu + réglages), sans caractères spéciaux
+  function setupKey(game, ck){ return String(game + "__" + ck).replace(/[^A-Za-z0-9_-]/g, "_"); }
+  function currentSetupKey(){ const d = sess.data; return d && d.game ? setupKey(d.game, d.configKey) : null; }
 
   function readSessionLocal(){ try{ return JSON.parse(localStorage.getItem(SESSION_KEY)) || {}; } catch(e){ return {}; } }
   function writeSessionLocal(v){ try{ localStorage.setItem(SESSION_KEY, JSON.stringify(v)); } catch(e){} }
@@ -5087,7 +5104,7 @@
         if(!(await sessRef(code).get()).exists) break;
       }
       await sessRef(code).set({
-        hostUid: sess.uid, hostName: name, game: null, config: {}, configKey: "", round: 0,
+        hostUid: sess.uid, hostName: name, game: null, config: {}, configKey: "", history: {},
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
       await enterSession(code, name);
@@ -5115,14 +5132,17 @@
     const me = sessRef(code).collection("players").doc(sess.uid);
     const mine = await me.get();
     if(mine.exists) await me.update({ name });
-    else await me.set({ name, round: -1, best: 0, plays: 0, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    else await me.set({ name, scores: {}, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
     sess.unsub.push(sessRef(code).onSnapshot(s => {
-      const prevKey = sess.data && (sess.data.round + "|" + sess.data.configKey);
+      const prevKey = currentSetupKey();
+      const hadData = !!sess.data;
       sess.data = s.exists ? s.data() : null;
       if(!sess.data){ leaveSession(); sessStatus(t("Session introuvable.")); return; }
+      const key = currentSetupKey();
+      // Le classement affiché suit le jeu en cours quand il change
+      if(key !== prevKey || !sess.view) sess.view = key;
       renderSession();
-      const key = sess.data.round + "|" + sess.data.configKey;
-      if(prevKey && prevKey !== key && sess.data.game) sessStatus(t("Nouvelle manche : {g}", { g: sessionGameLabel(sess.data) }));
+      if(hadData && key && prevKey !== key) sessStatus(t("Nouveau jeu : {g}", { g: sessionGameLabel(sess.data) }));
     }, sessError));
     sess.unsub.push(sessRef(code).collection("players").onSnapshot(qs => {
       sess.players = {};
@@ -5136,24 +5156,41 @@
 
   function leaveSession(){
     leaveListeners();
-    sess.code = null; sess.data = null; sess.players = {};
+    sess.code = null; sess.data = null; sess.players = {}; sess.view = null;
     const local = readSessionLocal(); delete local.code; writeSessionLocal(local);
     $("session-screen").classList.add("hidden");
     renderSession();
   }
 
-  function rankedPlayers(){
-    const round = sess.data ? sess.data.round : 0;
-    const list = Object.keys(sess.players).map(uid => Object.assign({ uid }, sess.players[uid]));
-    const scored = list.filter(p => p.round === round && (p.plays || 0) > 0)
-      .sort((a, b) => (b.best || 0) - (a.best || 0) || (a.plays || 0) - (b.plays || 0));
-    const waiting = list.filter(p => !(p.round === round && (p.plays || 0) > 0))
+  function rankedPlayers(key){
+    const list = Object.keys(sess.players).map(uid => {
+      const p = sess.players[uid];
+      const sc = (p.scores && key && p.scores[key]) || {};
+      return { uid, name: p.name, best: sc.best || 0, plays: sc.plays || 0 };
+    });
+    const scored = list.filter(p => p.plays > 0)
+      .sort((a, b) => b.best - a.best || a.plays - b.plays);
+    const waiting = list.filter(p => !(p.plays > 0))
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
     return { scored, waiting };
   }
 
+  // Jeux déjà joués dans la session, du plus récent au plus ancien
+  function sessionSetups(){
+    const h = (sess.data && sess.data.history) || {};
+    return Object.keys(h).map(k => Object.assign({ key: k }, h[k]))
+      .sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+  }
+
+  function setupOptionsHtml(){
+    const cur = currentSetupKey();
+    return sessionSetups().map(su =>
+      '<option value="' + su.key + '"' + (su.key === sess.view ? " selected" : "") + '>' +
+      escHtml((su.key === cur ? "▶ " : "") + sessionGameLabel(su)) + '</option>').join("");
+  }
+
   function rankHtml(){
-    const { scored, waiting } = rankedPlayers();
+    const { scored, waiting } = rankedPlayers(sess.view);
     const row = (p, pos, isWaiting) =>
       '<div class="session-rank-row' + (p.uid === sess.uid ? " me" : "") + (isWaiting ? " waiting" : "") + '">' +
       '<span class="pos">' + (isWaiting ? "·" : pos + ".") + '</span>' +
@@ -5177,9 +5214,19 @@
       $("session-game").innerHTML = lbl ? t("Jeu : {g}", { g: "<b>" + escHtml(lbl) + "</b>" }) : escHtml(t("En attente : l'hôte n'a pas encore choisi de jeu."));
       $("session-play-btn").disabled = !sess.data.game;
       $("session-host-hint").classList.toggle("hidden", !isHost());
+      const setups = sessionSetups();
+      const opts = setupOptionsHtml();
+      ["session-view-select", "session-screen-select"].forEach(id => {
+        const sel = $(id);
+        sel.innerHTML = opts;
+        sel.classList.toggle("hidden", setups.length < 2);
+      });
+      const viewed = setups.find(su => su.key === sess.view);
+      const viewLbl = viewed ? sessionGameLabel(viewed) : lbl;
+      $("session-view-label").textContent = viewed && sess.view !== currentSetupKey() ? t("Classement : {g}", { g: viewLbl }) : "";
       $("session-rank").innerHTML = rankHtml();
       $("session-screen-code").textContent = sess.code;
-      $("session-screen-game").innerHTML = lbl ? escHtml(lbl) : escHtml(t("En attente : l'hôte n'a pas encore choisi de jeu."));
+      $("session-screen-game").innerHTML = viewLbl ? escHtml(viewLbl) : escHtml(t("En attente : l'hôte n'a pas encore choisi de jeu."));
       $("session-screen-rank").innerHTML = rankHtml();
     }
     Object.keys(GAME_META).forEach(renderSessionBanner);
@@ -5234,10 +5281,13 @@
     if(!isHost()) return;
     const cfg = readGameConfig(game);
     try{
-      await sessRef(sess.code).update({
-        game, config: cfg, configKey: configKey(game, cfg), round: (sess.data.round || 0) + 1,
+      const ck = configKey(game, cfg);
+      const history = {};
+      history[setupKey(game, ck)] = { game, config: cfg, configKey: ck, lastAt: Date.now() };
+      await sessRef(sess.code).set({
+        game, config: cfg, configKey: ck, history,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
+      }, { merge: true });
     } catch(e){ sessError(e); }
   }
 
@@ -5247,15 +5297,14 @@
     if(!d || d.game !== gameKey || !sess.uid) return;
     if(configKey(gameKey, readGameConfig(gameKey)) !== d.configKey) return;
     const value = gameKey === "simon" ? (fields.level || 0) : (fields.score || 0);
+    const key = setupKey(d.game, d.configKey);
     const me = sess.players[sess.uid] || {};
-    const same = me.round === d.round;
-    const data = {
-      name: sess.name, round: d.round,
-      best: Math.max(same ? (me.best || 0) : 0, value),
-      plays: (same ? (me.plays || 0) : 0) + 1,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    sess.players[sess.uid] = Object.assign({}, me, data);
+    const prev = (me.scores && me.scores[key]) || {};
+    const entry = { best: Math.max(prev.best || 0, value), plays: (prev.plays || 0) + 1 };
+    const scores = {}; scores[key] = entry;
+    const data = { name: sess.name, scores, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    sess.players[sess.uid] = Object.assign({}, me, { name: sess.name, scores: Object.assign({}, me.scores || {}, scores) });
+    renderSession();
     sessRef(sess.code).collection("players").doc(sess.uid).set(data, { merge: true })
       .then(() => sessStatus(t("✔ Score envoyé à la session.")))
       .catch(sessError);
@@ -5315,6 +5364,9 @@
       applySessionConfig();
     });
     $("session-screen-btn").addEventListener("click", showSessionScreen);
+    ["session-view-select", "session-screen-select"].forEach(id => {
+      $(id).addEventListener("change", e => { sess.view = e.target.value; renderSession(); });
+    });
     $("session-screen-close").addEventListener("click", closeSessionScreen);
     document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("session-screen").classList.contains("hidden")) closeSessionScreen(); });
     document.addEventListener("fullscreenchange", () => { if(!document.fullscreenElement) $("session-screen").classList.add("hidden"); });
