@@ -2,7 +2,7 @@
 // Pour publier une mise à jour, il suffit de redéployer : la page est toujours
 // rechargée depuis le réseau quand il est disponible (le cache ne sert que hors ligne).
 // Changez CACHE_VERSION seulement si vous ajoutez ou renommez des fichiers.
-const CACHE_VERSION = "3615-jeux-v9";
+const CACHE_VERSION = "3615-jeux-v10";
 const PRECACHE = [
   "/",
   "/index.html",
@@ -11,7 +11,8 @@ const PRECACHE = [
   "/icons/icon-512.png",
   "/icons/maskable-512.png",
   "/icons/apple-touch-icon.png",
-  "/icons/favicon-32.png"
+  "/icons/favicon-32.png",
+  "/qrcode.js"
 ];
 
 self.addEventListener("install", (event) => {

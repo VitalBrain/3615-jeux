@@ -38,3 +38,29 @@ Si un fichier est ajouté ou renommé, augmenter `CACHE_VERSION` dans `sw.js`.
   (`3615-jeux.com`, `www.3615-jeux.com`, `3615-memo.netlify.app`), règles Firestore pour `jeux3615_users/{uid}`.
 - **Netlify Forms** : formulaire « contact » (notifications par e-mail à régler dans Netlify).
 - **AdSense** : client `ca-pub-6034299359163810`.
+
+## Sessions à plusieurs (classement commun)
+
+Un hôte crée une session (code à 4 caractères + QR code « Grand écran »),
+choisit le jeu et les réglages ; les invités rejoignent avec un simple pseudo
+et le classement se met à jour en direct. Chaque fois que l'hôte impose de
+nouveaux réglages, une nouvelle manche commence (classement remis à zéro).
+
+À faire une fois dans la console Firebase (projet `matrice-d-eisenhower-aa8df`) :
+
+1. **Authentication › Sign-in method** : activer le fournisseur **Anonyme**.
+2. **Firestore › Règles** : ajouter ce bloc à côté de celui de `jeux3615_users` :
+
+```
+match /jeux3615_sessions/{code} {
+  allow read: if request.auth != null;
+  allow create: if request.auth != null && request.resource.data.hostUid == request.auth.uid;
+  allow update, delete: if request.auth != null && resource.data.hostUid == request.auth.uid;
+  match /players/{uid} {
+    allow read: if request.auth != null;
+    allow write: if request.auth != null && request.auth.uid == uid;
+  }
+}
+```
+
+`qrcode.js` : générateur de QR code de Kazuhiko Arase (licence MIT).

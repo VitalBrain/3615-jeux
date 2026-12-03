@@ -418,6 +418,43 @@
   .qr-svg{ display: block; width: min(92vw, 68vh); height: auto; background: #fff; border-radius: 6px; }
   .qr-url{ color: var(--cyan); font-size: clamp(1.1rem, 5vmin, 3rem); font-weight: 700; letter-spacing: 1px; }
   .qr-box .choice-btn{ min-width: 160px; }
+
+  /* Session à plusieurs */
+  .session-panel{ border: 2px solid var(--cyan); background: var(--panel); padding: 14px 16px; margin-top: 24px; }
+  .session-panel h3{ margin: 0 0 8px; font-size: 0.85rem; color: var(--cyan); }
+  .session-row{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .session-row .choice-btn{ flex: 1 1 140px; }
+  .session-row input{
+    flex: 0 0 110px; background: var(--void); border: 2px solid var(--panel-line); color: var(--white);
+    font-family: var(--mono); font-size: 1.1rem; letter-spacing: 4px; text-transform: uppercase; text-align: center; padding: 8px;
+  }
+  .session-row input:focus{ border-color: var(--cyan); outline: none; }
+  .session-head{ display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.85rem; }
+  .session-code{ color: var(--yellow); font-size: 1.3rem; letter-spacing: 3px; }
+  .session-role{ color: var(--magenta); font-size: 0.75rem; }
+  .session-game{ margin-top: 8px; font-size: 0.85rem; color: var(--white); line-height: 1.4; }
+  .session-game b{ color: var(--yellow); }
+  .session-hint{ font-size: 0.72rem; color: var(--white); opacity: 0.7; line-height: 1.4; margin: 10px 0; }
+  .session-rank{ margin-top: 12px; }
+  .session-rank-row{ display: flex; gap: 8px; padding: 5px 0; border-top: 1px dashed var(--panel-line); font-size: 0.85rem; }
+  .session-rank-row .pos{ width: 2.2em; color: var(--magenta); }
+  .session-rank-row .nm{ flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .session-rank-row .sc{ color: var(--yellow); font-weight: 700; }
+  .session-rank-row .pl{ color: var(--cyan); opacity: 0.8; min-width: 6.5em; text-align: right; white-space: nowrap; font-size: 0.85em; }
+  .session-rank-row.me .nm{ color: var(--cyan); font-weight: 700; }
+  .session-rank-row.waiting{ opacity: 0.55; }
+  .session-rank.big .session-rank-row{ font-size: clamp(1rem, 3.2vmin, 2.2rem); padding: 1vmin 0; }
+  .session-screen{ overflow: auto; }
+  .session-screen-grid{ display: flex; gap: 4vmin; align-items: center; justify-content: center; width: 100%; max-width: 1500px; flex-wrap: wrap; }
+  .session-screen-join{ display: flex; flex-direction: column; align-items: center; gap: 2vmin; }
+  .session-qr svg{ display: block; width: min(88vw, 58vh); height: auto; background: #fff; border-radius: 6px; }
+  .session-screen-board{ flex: 1 1 320px; max-width: 640px; display: flex; flex-direction: column; gap: 2vmin; }
+  .session-screen-game{ color: var(--yellow); font-size: clamp(1rem, 3.4vmin, 2.2rem); font-weight: 700; line-height: 1.3; }
+  .session-screen-board .choice-btn{ align-self: flex-start; min-width: 160px; }
+  .session-banner{ border: 2px solid var(--cyan); padding: 8px 10px; margin: 0 0 14px; font-size: 0.78rem; line-height: 1.4; color: var(--white); }
+  .session-banner.warn{ border-color: var(--yellow); }
+  .session-banner b{ color: var(--yellow); }
+  .session-banner .choice-btn{ margin-top: 8px; width: 100%; font-size: 0.75rem; }
   #app-share-feedback{ margin: 8px 0 0; word-break: break-all; }
   .contact-link-row .install-btn{ border-color: var(--green); color: var(--green); font-weight: 700; }
   .contact-link-row .install-btn:hover{ background: var(--green); color: var(--void); }
@@ -894,6 +931,56 @@
           </span>
           <span class="game-arrow">›</span>
         </button>
+      </div>
+
+      <!-- Session à plusieurs : classement commun en direct -->
+      <div class="session-panel hidden" id="session-panel">
+        <h3>👥 SESSION À PLUSIEURS</h3>
+        <div id="session-out">
+          <p class="reminder-desc">Jouez à plusieurs, chacun sur son appareil : l'hôte choisit le jeu et les réglages, tout le monde voit le classement en direct.</p>
+          <div class="profile-field">
+            <label for="session-name">Votre pseudo</label>
+            <input type="text" id="session-name" maxlength="20" placeholder="Pseudo">
+          </div>
+          <div class="session-row">
+            <button class="choice-btn" id="session-create-btn">➕ Créer une session</button>
+          </div>
+          <div class="session-row">
+            <input type="text" id="session-code-input" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters">
+            <button class="choice-btn" id="session-join-btn">Rejoindre</button>
+          </div>
+        </div>
+        <div id="session-in" class="hidden">
+          <div class="session-head">
+            <span>Code : <b class="session-code" id="session-code"></b></span>
+            <span class="session-role" id="session-role"></span>
+          </div>
+          <div class="session-game" id="session-game"></div>
+          <div class="session-row">
+            <button class="choice-btn active" id="session-play-btn">▶ JOUER</button>
+            <button class="choice-btn app-share-btn" id="session-screen-btn">📺 GRAND ÉCRAN</button>
+          </div>
+          <div class="session-rank" id="session-rank"></div>
+          <p class="session-hint" id="session-host-hint">Pour choisir le jeu : ouvrez-le, réglez-le, puis touchez « Imposer ces réglages à tous ».</p>
+          <button class="quit-btn" id="session-leave-btn">Quitter la session</button>
+        </div>
+        <div class="reminder-status" id="session-status"></div>
+      </div>
+
+      <!-- Grand écran de session (partage d'écran) : QR + classement -->
+      <div class="qr-overlay session-screen hidden" id="session-screen" role="dialog" aria-modal="true">
+        <div class="session-screen-grid">
+          <div class="session-screen-join">
+            <div class="qr-title">Rejoignez la session</div>
+            <div class="session-qr" id="session-qr"></div>
+            <div class="qr-url">3615-jeux.com · <span id="session-screen-code"></span></div>
+          </div>
+          <div class="session-screen-board">
+            <div class="session-screen-game" id="session-screen-game"></div>
+            <div class="session-rank big" id="session-screen-rank"></div>
+            <button id="session-screen-close" class="choice-btn">✕ FERMER</button>
+          </div>
+        </div>
       </div>
 
       <div class="reminder-panel" id="reminder-panel">
@@ -1787,6 +1874,31 @@
     // --- profil / banque de mots
     "{n} partie(s)": "{n} game(s)",
     "Scannez pour jouer": "Scan to play",
+    "👥 SESSION À PLUSIEURS": "👥 MULTIPLAYER SESSION",
+    "Jouez à plusieurs, chacun sur son appareil : l'hôte choisit le jeu et les réglages, tout le monde voit le classement en direct.": "Play together, each on your own device: the host picks the game and settings, everyone sees the live ranking.",
+    "Votre pseudo": "Your nickname", "Pseudo": "Nickname",
+    "➕ Créer une session": "➕ Create a session", "Rejoindre": "Join",
+    "▶ JOUER": "▶ PLAY", "📺 GRAND ÉCRAN": "📺 BIG SCREEN",
+    "Pour choisir le jeu : ouvrez-le, réglez-le, puis touchez « Imposer ces réglages à tous ».": "To pick the game: open it, set it up, then tap “Apply these settings to everyone”.",
+    "Quitter la session": "Leave session", "Rejoignez la session": "Join the session",
+    "Code :": "Code:", "HÔTE": "HOST", "INVITÉ": "GUEST",
+    "En attente : l'hôte n'a pas encore choisi de jeu.": "Waiting: the host hasn't picked a game yet.",
+    "Jeu : {g}": "Game: {g}", "{n} joueur(s)": "{n} player(s)",
+    "Personne n'a encore joué.": "Nobody has played yet.",
+    "Entrez un pseudo.": "Enter a nickname.", "Entrez le code à 4 caractères.": "Enter the 4-character code.",
+    "Connexion…": "Connecting…", "Session introuvable.": "Session not found.",
+    "Session indisponible (pas de réseau ?).": "Session unavailable (no network?).",
+    "Firebase : activez la connexion « Anonyme » (Authentication › Sign-in method).": "Firebase: enable “Anonymous” sign-in (Authentication › Sign-in method).",
+    "Firebase : règles Firestore à mettre à jour pour les sessions.": "Firebase: Firestore rules need updating for sessions.",
+    "Session {c}": "Session {c}",
+    "👥 Session {c} : ces réglages ne sont pas encore ceux de la session.": "👥 Session {c}: these settings aren't the session's yet.",
+    "✔ IMPOSER CES RÉGLAGES À TOUS": "✔ APPLY THESE SETTINGS TO EVERYONE",
+    "👥 Session {c} : ✔ vos scores comptent pour le classement.": "👥 Session {c}: ✔ your scores count for the ranking.",
+    "👥 Session {c} : ⚠ réglages différents de ceux de l'hôte, score non compté.": "👥 Session {c}: ⚠ settings differ from the host's, score not counted.",
+    "↺ REPRENDRE LES RÉGLAGES DE LA SESSION": "↺ USE THE SESSION SETTINGS",
+    "👥 Session {c} : le jeu de la session est {g}.": "👥 Session {c}: the session game is {g}.",
+    "✔ Score envoyé à la session.": "✔ Score sent to the session.",
+    "Nouvelle manche : {g}": "New round: {g}",
     "✕ FERMER": "✕ CLOSE",
     "{n} manches": "{n} rounds", "{n} mots": "{n} words", "grille {n}": "grid {n}",
     "{n} lettres": "{n} letters", "{n} formes": "{n} shapes", "{n} s": "{n} s",
@@ -2680,6 +2792,7 @@
   }
 
   function saveGameResult(gameKey, fields){
+    sessionOnResult(gameKey, fields);
     const name = profilesStore.activePlayer;
     if(!name || !profilesStore.players[name]) return;
 
@@ -4904,6 +5017,323 @@
     }
   };
   reminder.init();
+
+
+  // =========================================================
+  // SESSION À PLUSIEURS
+  // Firestore : jeux3615_sessions/{CODE} + sous-collection players/{uid}.
+  // Connexion anonyme sur une instance Firebase séparée ("session"),
+  // pour ne pas toucher au compte Google du profil.
+  // L'hôte impose jeu + réglages ; chaque fois qu'il les change,
+  // "round" augmente et le classement repart de zéro.
+  // =========================================================
+  const SESSION_KEY = "jeux3615_session_v1";
+  const SESSION_COLLECTION = "jeux3615_sessions";
+  const SESSION_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const sess = { auth: null, db: null, uid: null, code: null, name: "", data: null, players: {}, unsub: [] };
+
+  function readSessionLocal(){ try{ return JSON.parse(localStorage.getItem(SESSION_KEY)) || {}; } catch(e){ return {}; } }
+  function writeSessionLocal(v){ try{ localStorage.setItem(SESSION_KEY, JSON.stringify(v)); } catch(e){} }
+
+  function sessStatus(text){ $("session-status").textContent = text || ""; }
+  function sessError(e){
+    const code = e && e.code || "";
+    if(code === "auth/operation-not-allowed" || code === "auth/admin-restricted-operation") sessStatus(t("Firebase : activez la connexion « Anonyme » (Authentication › Sign-in method)."));
+    else if(code === "permission-denied") sessStatus(t("Firebase : règles Firestore à mettre à jour pour les sessions."));
+    else sessStatus(t("Session indisponible (pas de réseau ?)."));
+  }
+
+  async function sessConnect(){
+    if(sess.uid) return;
+    await loadScriptOnce(FIREBASE_SDK + "firebase-app-compat.js");
+    await Promise.all([
+      loadScriptOnce(FIREBASE_SDK + "firebase-auth-compat.js"),
+      loadScriptOnce(FIREBASE_SDK + "firebase-firestore-compat.js")
+    ]);
+    const app = firebase.apps.find(a => a.name === "session") || firebase.initializeApp(FIREBASE_CONFIG, "session");
+    sess.auth = firebase.auth(app);
+    sess.db = firebase.firestore(app);
+    let user = await new Promise(res => { const un = sess.auth.onAuthStateChanged(u => { un(); res(u); }); });
+    if(!user) user = (await sess.auth.signInAnonymously()).user;
+    sess.uid = user.uid;
+  }
+
+  function sessRef(code){ return sess.db.collection(SESSION_COLLECTION).doc(code); }
+  function isHost(){ return !!(sess.data && sess.data.hostUid === sess.uid); }
+
+  function sessionGameLabel(d){
+    if(!d || !d.game || !GAME_META[d.game]) return "";
+    const lbl = configLabel(d.game, d.configKey, d.config);
+    return GAME_META[d.game].label + (lbl ? " · " + lbl : "");
+  }
+
+  function defaultPseudo(){
+    const local = readSessionLocal();
+    if(local.name) return local.name;
+    const a = profilesStore.activePlayer;
+    const p = a && profilesStore.players[a];
+    return (p && (p.displayName || (!isGoogleKey(a) && a))) || "";
+  }
+
+  async function createSession(){
+    const name = $("session-name").value.trim();
+    if(!name){ sessStatus(t("Entrez un pseudo.")); return; }
+    sessStatus(t("Connexion…"));
+    try{
+      await sessConnect();
+      let code = "";
+      for(let i = 0; i < 6; i++){
+        code = Array.from({ length: 4 }, () => SESSION_ALPHABET[Math.floor(Math.random() * SESSION_ALPHABET.length)]).join("");
+        if(!(await sessRef(code).get()).exists) break;
+      }
+      await sessRef(code).set({
+        hostUid: sess.uid, hostName: name, game: null, config: {}, configKey: "", round: 0,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      await enterSession(code, name);
+    } catch(e){ sessError(e); }
+  }
+
+  async function joinSession(rawCode, nameArg){
+    const code = String(rawCode || "").trim().toUpperCase();
+    const name = (nameArg || $("session-name").value).trim();
+    if(!name){ sessStatus(t("Entrez un pseudo.")); return; }
+    if(code.length !== 4){ sessStatus(t("Entrez le code à 4 caractères.")); return; }
+    sessStatus(t("Connexion…"));
+    try{
+      await sessConnect();
+      const snap = await sessRef(code).get();
+      if(!snap.exists){ sessStatus(t("Session introuvable.")); return; }
+      await enterSession(code, name);
+    } catch(e){ sessError(e); }
+  }
+
+  async function enterSession(code, name){
+    leaveListeners();
+    sess.code = code; sess.name = name;
+    writeSessionLocal({ code, name });
+    const me = sessRef(code).collection("players").doc(sess.uid);
+    const mine = await me.get();
+    if(mine.exists) await me.update({ name });
+    else await me.set({ name, round: -1, best: 0, plays: 0, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    sess.unsub.push(sessRef(code).onSnapshot(s => {
+      const prevKey = sess.data && (sess.data.round + "|" + sess.data.configKey);
+      sess.data = s.exists ? s.data() : null;
+      if(!sess.data){ leaveSession(); sessStatus(t("Session introuvable.")); return; }
+      renderSession();
+      const key = sess.data.round + "|" + sess.data.configKey;
+      if(prevKey && prevKey !== key && sess.data.game) sessStatus(t("Nouvelle manche : {g}", { g: sessionGameLabel(sess.data) }));
+    }, sessError));
+    sess.unsub.push(sessRef(code).collection("players").onSnapshot(qs => {
+      sess.players = {};
+      qs.forEach(d => { sess.players[d.id] = d.data(); });
+      renderSession();
+    }, sessError));
+    sessStatus("");
+  }
+
+  function leaveListeners(){ sess.unsub.forEach(f => { try{ f(); } catch(e){} }); sess.unsub = []; }
+
+  function leaveSession(){
+    leaveListeners();
+    sess.code = null; sess.data = null; sess.players = {};
+    const local = readSessionLocal(); delete local.code; writeSessionLocal(local);
+    $("session-screen").classList.add("hidden");
+    renderSession();
+  }
+
+  function rankedPlayers(){
+    const round = sess.data ? sess.data.round : 0;
+    const list = Object.keys(sess.players).map(uid => Object.assign({ uid }, sess.players[uid]));
+    const scored = list.filter(p => p.round === round && (p.plays || 0) > 0)
+      .sort((a, b) => (b.best || 0) - (a.best || 0) || (a.plays || 0) - (b.plays || 0));
+    const waiting = list.filter(p => !(p.round === round && (p.plays || 0) > 0))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    return { scored, waiting };
+  }
+
+  function rankHtml(){
+    const { scored, waiting } = rankedPlayers();
+    const row = (p, pos, isWaiting) =>
+      '<div class="session-rank-row' + (p.uid === sess.uid ? " me" : "") + (isWaiting ? " waiting" : "") + '">' +
+      '<span class="pos">' + (isWaiting ? "·" : pos + ".") + '</span>' +
+      '<span class="nm">' + escHtml(p.name || "?") + '</span>' +
+      '<span class="sc">' + (isWaiting ? "—" : (p.best || 0)) + '</span>' +
+      '<span class="pl">' + (isWaiting ? "" : t("{n} partie(s)", { n: p.plays || 0 })) + '</span></div>';
+    let pos = 0, last = null;
+    const html = scored.map((p, i) => { if(p.best !== last){ pos = i + 1; last = p.best; } return row(p, pos, false); }).join("") +
+      waiting.map(p => row(p, 0, true)).join("");
+    return (scored.length ? "" : '<p class="session-hint">' + t("Personne n'a encore joué.") + '</p>') + html;
+  }
+
+  function renderSession(){
+    const inSession = !!(sess.code && sess.data);
+    $("session-out").classList.toggle("hidden", inSession);
+    $("session-in").classList.toggle("hidden", !inSession);
+    if(inSession){
+      $("session-code").textContent = sess.code;
+      $("session-role").textContent = (isHost() ? t("HÔTE") : t("INVITÉ")) + " · " + t("{n} joueur(s)", { n: Object.keys(sess.players).length });
+      const lbl = sessionGameLabel(sess.data);
+      $("session-game").innerHTML = lbl ? t("Jeu : {g}", { g: "<b>" + escHtml(lbl) + "</b>" }) : escHtml(t("En attente : l'hôte n'a pas encore choisi de jeu."));
+      $("session-play-btn").disabled = !sess.data.game;
+      $("session-host-hint").classList.toggle("hidden", !isHost());
+      $("session-rank").innerHTML = rankHtml();
+      $("session-screen-code").textContent = sess.code;
+      $("session-screen-game").innerHTML = lbl ? escHtml(lbl) : escHtml(t("En attente : l'hôte n'a pas encore choisi de jeu."));
+      $("session-screen-rank").innerHTML = rankHtml();
+    }
+    Object.keys(GAME_META).forEach(renderSessionBanner);
+  }
+
+  // ---- Réglages : application et bandeau sur l'écran de départ ----
+  function applySessionConfig(){
+    const d = sess.data;
+    if(!d || !d.game) return;
+    (CONFIG_SPEC[d.game] || []).forEach(sp => {
+      const v = d.config[sp.k];
+      if(sp.btn){
+        const b = document.querySelector("#page-" + d.game + ' .choice-btn[data-' + sp.btn + '="' + v + '"]');
+        if(b && !b.classList.contains("active")) b.click();
+      } else if(sp.chk){
+        const c = $(sp.chk);
+        if(c && c.checked !== !!v){ c.checked = !!v; c.dispatchEvent(new Event("change", { bubbles: true })); }
+      } else if(sp.range){
+        const r = $(sp.range);
+        if(r && String(Number(r.value)) !== String(v)){ r.value = v; r.dispatchEvent(new Event("input", { bubbles: true })); r.dispatchEvent(new Event("change", { bubbles: true })); }
+      }
+    });
+    renderSessionBanner(d.game);
+  }
+
+  function renderSessionBanner(game){
+    const el = document.querySelector('[data-session-banner="' + game + '"]');
+    if(!el) return;
+    const d = sess.code && sess.data;
+    if(!d){ el.classList.add("hidden"); return; }
+    el.classList.remove("hidden", "warn");
+    const matches = d.game === game && configKey(game, readGameConfig(game)) === d.configKey;
+    let html = "", btn = "";
+    if(isHost() && !matches){
+      html = t("👥 Session {c} : ces réglages ne sont pas encore ceux de la session.", { c: "<b>" + sess.code + "</b>" });
+      btn = '<button class="choice-btn" data-session-impose>' + t("✔ IMPOSER CES RÉGLAGES À TOUS") + '</button>';
+      el.classList.add("warn");
+    } else if(matches){
+      html = t("👥 Session {c} : ✔ vos scores comptent pour le classement.", { c: "<b>" + sess.code + "</b>" });
+    } else if(d.game === game){
+      html = t("👥 Session {c} : ⚠ réglages différents de ceux de l'hôte, score non compté.", { c: "<b>" + sess.code + "</b>" });
+      btn = '<button class="choice-btn" data-session-apply>' + t("↺ REPRENDRE LES RÉGLAGES DE LA SESSION") + '</button>';
+      el.classList.add("warn");
+    } else {
+      html = t("👥 Session {c} : le jeu de la session est {g}.", { c: "<b>" + sess.code + "</b>", g: escHtml(sessionGameLabel(d) || "—") });
+      el.classList.add("warn");
+    }
+    el.innerHTML = html + btn;
+  }
+
+  async function imposeSettings(game){
+    if(!isHost()) return;
+    const cfg = readGameConfig(game);
+    try{
+      await sessRef(sess.code).update({
+        game, config: cfg, configKey: configKey(game, cfg), round: (sess.data.round || 0) + 1,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch(e){ sessError(e); }
+  }
+
+  // Appelé à chaque fin de partie (avant l'enregistrement du profil)
+  function sessionOnResult(gameKey, fields){
+    const d = sess.code && sess.data;
+    if(!d || d.game !== gameKey || !sess.uid) return;
+    if(configKey(gameKey, readGameConfig(gameKey)) !== d.configKey) return;
+    const value = gameKey === "simon" ? (fields.level || 0) : (fields.score || 0);
+    const me = sess.players[sess.uid] || {};
+    const same = me.round === d.round;
+    const data = {
+      name: sess.name, round: d.round,
+      best: Math.max(same ? (me.best || 0) : 0, value),
+      plays: (same ? (me.plays || 0) : 0) + 1,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    sess.players[sess.uid] = Object.assign({}, me, data);
+    sessRef(sess.code).collection("players").doc(sess.uid).set(data, { merge: true })
+      .then(() => sessStatus(t("✔ Score envoyé à la session.")))
+      .catch(sessError);
+  }
+
+  async function showSessionScreen(){
+    const ov = $("session-screen");
+    ov.classList.remove("hidden");
+    try{
+      await loadScriptOnce("qrcode.js");
+      const qr = qrcode(0, "M");
+      qr.addData(SITE_URL + "/?s=" + sess.code);
+      qr.make();
+      $("session-qr").innerHTML = qr.createSvgTag({ cellSize: 1, margin: 4, scalable: true });
+    } catch(e){ $("session-qr").textContent = ""; }
+    if(ov.requestFullscreen && !document.fullscreenElement) ov.requestFullscreen().catch(() => {});
+  }
+  function closeSessionScreen(){
+    $("session-screen").classList.add("hidden");
+    if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+
+  function initSession(){
+    if(!FIREBASE_CONFIG) return;
+    $("session-panel").classList.remove("hidden");
+    $("session-name").value = defaultPseudo();
+
+    // Bandeau sur l'écran de départ de chaque jeu
+    Object.keys(GAME_META).forEach(game => {
+      const start = $(game + "-screen-start");
+      if(!start) return;
+      const banner = document.createElement("div");
+      banner.className = "session-banner hidden";
+      banner.setAttribute("data-session-banner", game);
+      const back = start.querySelector(".back-link");
+      if(back) back.after(banner); else start.prepend(banner);
+      const refresh = () => setTimeout(() => renderSessionBanner(game), 0);
+      start.addEventListener("click", e => {
+        if(e.target.closest("[data-session-impose]")){ imposeSettings(game); return; }
+        if(e.target.closest("[data-session-apply]")){ applySessionConfig(); return; }
+        refresh();
+      });
+      start.addEventListener("change", refresh);
+      start.addEventListener("input", refresh);
+    });
+    document.querySelectorAll('[data-open]').forEach(btn => {
+      if(GAME_META[btn.dataset.open]) btn.addEventListener("click", () => renderSessionBanner(btn.dataset.open));
+    });
+
+    $("session-create-btn").addEventListener("click", createSession);
+    $("session-join-btn").addEventListener("click", () => joinSession($("session-code-input").value));
+    $("session-code-input").addEventListener("keydown", e => { if(e.key === "Enter") joinSession($("session-code-input").value); });
+    $("session-leave-btn").addEventListener("click", leaveSession);
+    $("session-play-btn").addEventListener("click", () => {
+      if(!sess.data || !sess.data.game) return;
+      showPage(sess.data.game);
+      applySessionConfig();
+    });
+    $("session-screen-btn").addEventListener("click", showSessionScreen);
+    $("session-screen-close").addEventListener("click", closeSessionScreen);
+    document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("session-screen").classList.contains("hidden")) closeSessionScreen(); });
+    document.addEventListener("fullscreenchange", () => { if(!document.fullscreenElement) $("session-screen").classList.add("hidden"); });
+    onLangChange(renderSession);
+
+    // Lien ?s=CODE (QR code de la session) ou session en cours
+    const params = new URLSearchParams(location.search);
+    const fromUrl = (params.get("s") || "").toUpperCase();
+    const local = readSessionLocal();
+    if(fromUrl){
+      $("session-code-input").value = fromUrl;
+      history.replaceState(null, "", location.pathname);
+      if($("session-name").value.trim()) joinSession(fromUrl);
+      else { sessStatus(t("Entrez un pseudo.")); $("session-panel").scrollIntoView({ block: "center" }); $("session-name").focus(); }
+    } else if(local.code && local.name){
+      joinSession(local.code, local.name);
+    }
+  }
+  initSession();
 
   // ---- QR code plein écran ----
   const qrOverlay = $("qr-overlay");
